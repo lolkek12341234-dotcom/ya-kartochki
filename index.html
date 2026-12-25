@@ -1731,7 +1731,7 @@
   </div>
 
   <aside class="side-panel">
-       <h3 class="side-title" id="top-title">📅 Топ недели</h3>
+       <h3 class="side-title" id="top-title">🏆 Топ игроков</h3>
 
     <div class="top-list" id="top-players"></div>
     <button class="outline-btn" id="reset-top">Сбросить результаты</button>
@@ -1995,7 +1995,7 @@
     QUESTIONS_CACHE.resolver = qs.filter(q => q.game === 'resolver').map(stripRow);
     QUESTIONS_CACHE.outsource = qs.filter(q => q.game === 'outsource').map(stripRow);
 
-    // Топ игроков за неделю
+    // Топ игроков за всё время (пока не сбросят вручную)
     await refreshTop();
 
     // Счётчик игр
@@ -2113,7 +2113,6 @@
     if (!sb) return;
     const { data } = await sb.from('top_players')
       .select('name,score,game,created_at')
-      .gte('created_at', getWeekStart().toISOString())
       .order('score', { ascending: false })
       .limit(500);
     const rows = data || [];
@@ -2334,13 +2333,11 @@
   }
   function saveStats(s) { localStorage.setItem('ya_kart_stats', JSON.stringify(s)); }
 
-  // Топ недели (локальный режим): отсекаем записи старше понедельника, по конкретной игре
+  // Топ игроков (локальный режим): все записи по конкретной игре, пока не сбросят вручную
   function getTopWeek(game) {
     try {
       const arr = JSON.parse(localStorage.getItem('ya_kart_top_week')) || [];
-      return arr.filter(e =>
-        (e.ts || 0) >= getWeekStart().getTime() &&
-        (e.game || 'resolver') === game);
+      return arr.filter(e => (e.game || 'resolver') === game);
     } catch { return []; }
   }
 
@@ -2352,14 +2349,14 @@
     // Заголовок показывает, топ какой игры сейчас на экране
     const titleEl = document.getElementById('top-title');
     if (titleEl) {
-      titleEl.textContent = '📅 Топ недели · ' +
+      titleEl.textContent = '🏆 Топ игроков · ' +
         (currentGame === 'resolver' ? 'Resolver' : 'Outsource-Resolver');
     }
     const t = TOP_CACHE[currentGame] || [];
     const profiles = getProfiles();
     const wrap = document.getElementById('top-players');
     if (t.length === 0) {
-      wrap.innerHTML = '<div class="empty-hint">На этой неделе в эту игру<br>ещё никто не играл — будьте первым! 🚀</div>';
+      wrap.innerHTML = '<div class="empty-hint">В эту игру ещё никто не играл<br>— будьте первым! 🚀</div>';
       return;
     }
     const medals = ['🥇', '🥈', '🥉'];
@@ -2846,7 +2843,7 @@
     if (sb) {
       cloudAddTop(players);
     } else {
-      // Топ недели (список с меткой времени и игрой)
+      // Топ игроков (список с меткой времени и игрой, хранится до ручного сброса)
       const week = JSON.parse(localStorage.getItem('ya_kart_top_week') || '[]');
       players.forEach(p => week.push({ name: p.name, score: p.score, ts: Date.now(), game: currentGame }));
       week.sort((a, b) => b.score - a.score);
